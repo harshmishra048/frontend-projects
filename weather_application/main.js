@@ -239,11 +239,11 @@ input.addEventListener("keydown", (e) => {
 // =====================
 document.addEventListener("DOMContentLoaded", () => {
   const imgs = [
-    "../weather_application/assets/1.png",
-    "../weather_application/assets/2.png",
-    "../weather_application/assets/3.png",
-    "../weather_application/assets/4.png",
-    "../weather_application/assets/5.png",
+    "assets/1.png",
+    "assets/2.png",
+    "assets/3.png",
+    "assets/4.png",
+    "assets/5.png",
   ];
   let i = 0;
   setInterval(() => {

@@ -77,7 +77,7 @@ const weatherBox = document.getElementById("weatherBox");
 const searchBox = document.querySelector(".search_box");
 
 // =====================
-// Render Dropdown
+// Dropdown
 // =====================
 function renderList(filter = "") {
   list.innerHTML = "";
@@ -85,35 +85,28 @@ function renderList(filter = "") {
     list.style.display = "none";
     return;
   }
-
   const filtered = cities.filter((c) =>
     c.toLowerCase().includes(filter.toLowerCase())
   );
-
-  if (!filtered.length) {
-    list.innerHTML = "<div>No city found</div>";
-  } else {
-    filtered.forEach((city) => {
-      const div = document.createElement("div");
-      div.textContent = city;
-      div.onclick = () => {
-        input.value = city;
-        list.style.display = "none";
-        getWeather(city);
-      };
-      list.appendChild(div);
-    });
-  }
+  filtered.forEach((city) => {
+    const div = document.createElement("div");
+    div.textContent = city;
+    div.onclick = () => {
+      input.value = city;
+      list.style.display = "none";
+      getWeather(city);
+    };
+    list.appendChild(div);
+  });
   list.style.display = "block";
 }
-
 input.addEventListener("input", () => renderList(input.value));
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".dropdown")) list.style.display = "none";
 });
 
 // =====================
-// Weather Text & Icons
+// Weather Mapping
 // =====================
 function getWeatherText(code) {
   const map = {
@@ -130,7 +123,7 @@ function getWeatherText(code) {
 }
 
 // =====================
-// Loading Skeleton
+// Loading
 // =====================
 function showLoading() {
   weatherBox.innerHTML = `
@@ -142,56 +135,16 @@ function showLoading() {
 }
 
 // =====================
-// Weather Suggestion
-// =====================
-function showWeatherSuggestion(temp, condition) {
-  const old = document.getElementById("weatherSuggestion");
-  if (old) old.remove();
-
-  let text = "",
-    icon = "";
-  const c = condition.toLowerCase();
-
-  if (c.includes("rain")) {
-    text = "Rainy ☔ — carry umbrella.";
-    icon = "☔";
-  } else if (c.includes("snow")) {
-    text = "Snowy ❄️ — stay warm.";
-    icon = "❄️";
-  } else if (c.includes("clear")) {
-    text = temp >= 25 ? "Sunny 🌞 — enjoy outside!" : "Pleasant 🙂 day.";
-    icon = "🌞";
-  } else if (c.includes("cloud")) {
-    text = "Cloudy ☁️ — calm day.";
-    icon = "☁️";
-  } else {
-    text = "Plan wisely 🤔";
-    icon = "🤔";
-  }
-
-  const div = document.createElement("div");
-  div.id = "weatherSuggestion";
-  div.className = "weather-suggestion";
-  div.innerHTML = `<span>${icon}</span><span>${text}</span><span class="suggestion-close">✖</span>`;
-  document.body.appendChild(div);
-
-  div.querySelector(".suggestion-close").onclick = () => div.remove();
-  setTimeout(() => div.remove(), 10000);
-}
-
-// =====================
-// Fetch Weather
+// Weather Fetch
 // =====================
 async function getWeather(city) {
   if (!cityCoordinates[city]) return;
-
   const { lat, lon } = cityCoordinates[city];
   showLoading();
 
   const res = await fetch(
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min,weathercode&forecast_days=4&timezone=auto`
   );
-
   const data = await res.json();
   const current = data.current_weather;
   const weather = getWeatherText(current.weathercode);
@@ -216,16 +169,11 @@ async function getWeather(city) {
         <p>Min: ${data.daily.temperature_2m_min[i]}°C</p>
       </div>`;
   }
-
   weatherBox.innerHTML = html + "</div>";
-  setTimeout(
-    () => showWeatherSuggestion(current.temperature, weather.text),
-    3000
-  );
 }
 
 // =====================
-// Search Actions
+// Search
 // =====================
 searchBtn.onclick = () => {
   if (cityCoordinates[input.value]) getWeather(input.value);
@@ -253,7 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // =====================
-// AUTO LOCATION (Browser-Safe & Accurate)
+// AUTO LOCATION (IMPROVED)
 // =====================
 function getDistance(lat1, lon1, lat2, lon2) {
   const R = 6371;
@@ -267,7 +215,8 @@ function getDistance(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function detectNearestCity(lat, lon) {
+function detectNearestCity(lat, lon, accuracy) {
+  if (accuracy > 3000) return; // ignore bad accuracy
   let nearest = null,
     min = Infinity;
   for (const city in cityCoordinates) {
@@ -278,21 +227,30 @@ function detectNearestCity(lat, lon) {
       nearest = city;
     }
   }
-  if (nearest && min < 50) {
+  if (nearest) {
     input.value = nearest;
     getWeather(nearest);
   }
 }
 
 function detectLocation() {
-  if (!navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(
-    (pos) => detectNearestCity(pos.coords.latitude, pos.coords.longitude),
-    (err) => console.log("Location denied"),
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    (pos) => {
+      detectNearestCity(
+        pos.coords.latitude,
+        pos.coords.longitude,
+        pos.coords.accuracy
+      );
+    },
+    () => {},
+    {
+      enableHighAccuracy: true,
+      timeout: 20000,
+      maximumAge: 0,
+    }
   );
 }
 
-// 🔥 REQUIRED USER INTERACTION (Browser Rule)
+// REQUIRED USER INTERACTION
 document.addEventListener("touchstart", detectLocation, { once: true });
 document.addEventListener("click", detectLocation, { once: true });
